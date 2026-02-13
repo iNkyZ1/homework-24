@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { Col, Row, Alert } from "react-bootstrap";
 import { observer } from "mobx-react-lite";
 
-import { useRootStore } from "src/app/providers/RootStoreProvider";
+import { useRootStore } from "src/shared/lib/root-store";
 
 import { FavoriteToggleButton } from "src/features/favorites";
 import { GroupContactsCard } from "src/entities/group";

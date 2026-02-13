@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { Alert, Col, Row } from "react-bootstrap";
 import { observer } from "mobx-react-lite";
 
-import { useRootStore } from "src/app/providers/RootStoreProvider";
+import { useRootStore } from "src/shared/lib/root-store";
 
 import { ContactCard } from "src/entities/contact";
 import { type Group } from "src/entities/group";

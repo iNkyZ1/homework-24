@@ -1,7 +1,6 @@
 import { observer } from "mobx-react-lite";
 
-import { useRootStore } from "src/app/providers/RootStoreProvider";
-
+import { useRootStore } from "src/shared/lib/root-store";
 interface FavoriteToggleButtonProps {
   contactId: string;
 }
