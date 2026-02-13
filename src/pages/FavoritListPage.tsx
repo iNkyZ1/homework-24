@@ -1,20 +1,32 @@
 import React from "react";
 import { Col, Row, Alert } from "react-bootstrap";
+import { observer } from "mobx-react-lite";
 
-import { useAppSelector } from "src/app/store/hooks";
+import { useRootStore } from "src/app/providers/RootStoreProvider";
+
+import { FavoriteToggleButton } from "src/features/favorites";
+
 import {
-  FavoriteToggleButton,
-  selectFavoriteContacts,
-} from "src/features/favorites";
-
-import { ContactCard, useGetContactsQuery } from "src/entities/contact";
+  ContactCard,
+  useGetContactsQuery,
+  type Contact,
+} from "src/entities/contact";
 import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
 
-export function FavoritesPage() {
-  const { isLoading, error, refetch } = useGetContactsQuery();
+export const FavoritesPage = observer(function FavoritesPage() {
+  const { favorites } = useRootStore();
+
+  const {
+    data: contacts = [],
+    isLoading,
+    error,
+    refetch,
+  } = useGetContactsQuery();
   const errorMessage = getApiErrorMessage(error);
 
-  const favorites = useAppSelector(selectFavoriteContacts);
+  const favoriteContacts: Contact[] = favorites.ids
+    .map((id) => contacts.find((contact) => contact.id === id))
+    .filter((contact): contact is Contact => Boolean(contact));
 
   if (isLoading) {
     return <Alert variant="info">Загрузка контактов...</Alert>;
@@ -33,13 +45,13 @@ export function FavoritesPage() {
     );
   }
 
-  if (favorites.length === 0) {
+  if (favoriteContacts.length === 0) {
     return <Alert variant="secondary">Избранных контактов нет</Alert>;
   }
 
   return (
     <Row xxl={4} className="g-4">
-      {favorites.map((contact) => (
+      {favoriteContacts.map((contact) => (
         <Col key={contact.id}>
           <ContactCard
             contact={contact}
@@ -50,4 +62,4 @@ export function FavoritesPage() {
       ))}
     </Row>
   );
-}
+});
