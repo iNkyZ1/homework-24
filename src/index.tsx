@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
-import { StoreProvider } from "./app/providers/StoreProvider";
 import { RootStoreProvider } from "./app/providers/RootStoreProvider";
 import { AppRouter } from "src/app/routes/AppRouter";
 import "./index.scss";
@@ -15,9 +14,7 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <RootStoreProvider>
-        <StoreProvider>
-          <AppRouter />
-        </StoreProvider>
+        <AppRouter />
       </RootStoreProvider>
     </BrowserRouter>
   </React.StrictMode>,
