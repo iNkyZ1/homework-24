@@ -1,49 +1,41 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Col, Row, Alert } from "react-bootstrap";
 import { observer } from "mobx-react-lite";
 
 import { useRootStore } from "src/app/providers/RootStoreProvider";
 
 import { FavoriteToggleButton } from "src/features/favorites";
-
-import {
-  ContactCard,
-  useGetContactsQuery,
-  type Contact,
-} from "src/entities/contact";
-import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
+import { ContactCard, type Contact } from "src/entities/contact";
 
 export const FavoritesPage = observer(function FavoritesPage() {
-  const { favorites } = useRootStore();
+  const { favorites, contacts } = useRootStore();
 
-  const {
-    data: contacts = [],
-    isLoading,
-    error,
-    refetch,
-  } = useGetContactsQuery();
-  const errorMessage = getApiErrorMessage(error);
+  useEffect(() => {
+    void contacts.load();
+  }, [contacts]);
 
-  const favoriteContacts: Contact[] = favorites.ids
-    .map((id) => contacts.find((contact) => contact.id === id))
-    .filter((contact): contact is Contact => Boolean(contact));
+  const isInitial = contacts.request.status === "idle";
 
-  if (isLoading) {
+  if (isInitial || contacts.isLoading) {
     return <Alert variant="info">Загрузка контактов...</Alert>;
   }
 
-  if (errorMessage) {
+  if (contacts.error) {
     return (
       <div>
         <Alert variant="danger">
-          Ошибка загрузки контактов: {errorMessage}
+          Ошибка загрузки контактов: {contacts.error}
         </Alert>
-        <button type="button" onClick={() => refetch()}>
+        <button type="button" onClick={() => void contacts.reload()}>
           Повторить
         </button>
       </div>
     );
   }
+
+  const favoriteContacts: Contact[] = favorites.ids
+    .map((id) => contacts.byId[id])
+    .filter((c): c is Contact => Boolean(c));
 
   if (favoriteContacts.length === 0) {
     return <Alert variant="secondary">Избранных контактов нет</Alert>;
