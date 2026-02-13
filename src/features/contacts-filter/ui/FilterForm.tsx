@@ -57,7 +57,7 @@ export const FilterForm = memo<FilterFormProps>(
                     void submitForm();
                   }}
                 >
-                  <option value="">Open this select menu</option>
+                  <option value="">Все группы</option>
                   {groupContactsList.map((groupContacts) => (
                     <option value={groupContacts.id} key={groupContacts.id}>
                       {groupContacts.name}
