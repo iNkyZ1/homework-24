@@ -5,7 +5,6 @@ import { observer } from "mobx-react-lite";
 import { useRootStore } from "src/shared/lib/root-store";
 
 import { ContactCard } from "src/entities/contact";
-import { type Group } from "src/entities/group";
 
 import {
   FilterForm,
@@ -50,7 +49,7 @@ export const ContactListPage = observer(function ContactListPage() {
     <Row xxl={1}>
       <Col className="mb-3">
         <FilterForm
-          groupContactsList={groups.items as Group[]}
+          groupContactsList={groups.items}
           initialValues={{
             name: contactsFilter.name,
             groupId: contactsFilter.groupId,
