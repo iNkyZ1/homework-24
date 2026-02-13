@@ -1,45 +1,41 @@
-import React, { memo } from "react";
+import React from "react";
 import { Alert, Col, Row } from "react-bootstrap";
+import { observer } from "mobx-react-lite";
 
-import { useAppDispatch, useAppSelector } from "src/app/store/hooks";
+import { useRootStore } from "src/app/providers/RootStoreProvider";
 
-import { ContactCard, useGetContactsQuery } from "src/entities/contact";
-import { selectAllGroups, useGetGroupsQuery } from "src/entities/group";
+import {
+  ContactCard,
+  useGetContactsQuery,
+  type Contact,
+} from "src/entities/contact";
+import { useGetGroupsQuery, type Group } from "src/entities/group";
 
 import {
   FilterForm,
-  FilterFormValues,
-  selectContactsFilterGroupId,
-  selectContactsFilterName,
-  selectFilteredContacts,
-  setContactsFilterGroup,
-  setContactsFilterName,
+  type FilterFormValues,
 } from "src/features/contacts-filter";
+import { filterContacts } from "src/features/contacts-filter/lib/filterContacts";
 
 import { FavoriteToggleButton } from "src/features/favorites";
-
 import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
 
-export const ContactListPage = memo(() => {
-  const dispatch = useAppDispatch();
+export const ContactListPage = observer(function ContactListPage() {
+  const { contactsFilter } = useRootStore();
 
   const {
+    data: contacts = [],
     isLoading: contactsLoading,
     error: contactsError,
     refetch: refetchContacts,
   } = useGetContactsQuery();
 
   const {
+    data: groups = [],
     isLoading: groupsLoading,
     error: groupsError,
     refetch: refetchGroups,
   } = useGetGroupsQuery();
-
-  const groups = useAppSelector(selectAllGroups);
-  const contacts = useAppSelector(selectFilteredContacts);
-
-  const filterName = useAppSelector(selectContactsFilterName);
-  const filterGroupId = useAppSelector(selectContactsFilterGroupId);
 
   const isLoading = contactsLoading || groupsLoading;
 
@@ -47,9 +43,16 @@ export const ContactListPage = memo(() => {
   const groupsErrorMessage = getApiErrorMessage(groupsError);
   const error = contactsErrorMessage ?? groupsErrorMessage;
 
+  const filteredContacts: Contact[] = filterContacts(contacts, {
+    name: contactsFilter.name,
+    groupId: contactsFilter.groupId,
+  });
+
   const onSubmit = (fv: Partial<FilterFormValues>) => {
-    dispatch(setContactsFilterName(fv.name ?? ""));
-    dispatch(setContactsFilterGroup(fv.groupId ? fv.groupId : null));
+    // Formik отдаёт текущие значения на каждом change (через submitForm()),
+    // поэтому тут просто приводим undefined → "".
+    contactsFilter.setName(fv.name ?? "");
+    contactsFilter.setGroupId(fv.groupId ?? "");
   };
 
   const handleRetry = () => {
@@ -65,10 +68,10 @@ export const ContactListPage = memo(() => {
     <Row xxl={1}>
       <Col className="mb-3">
         <FilterForm
-          groupContactsList={groups}
+          groupContactsList={groups as Group[]}
           initialValues={{
-            name: filterName,
-            groupId: filterGroupId ?? "",
+            name: contactsFilter.name,
+            groupId: contactsFilter.groupId,
           }}
           onSubmit={onSubmit}
         />
@@ -84,11 +87,11 @@ export const ContactListPage = memo(() => {
               Повторить
             </button>
           </div>
-        ) : contacts.length === 0 ? (
+        ) : filteredContacts.length === 0 ? (
           <Alert variant="secondary">Контактов нет</Alert>
         ) : (
           <Row xxl={4} className="g-4">
-            {contacts.map((contact) => (
+            {filteredContacts.map((contact) => (
               <Col key={contact.id}>
                 <ContactCard
                   contact={contact}
