@@ -37,6 +37,9 @@ export class ContactsStore {
   }
 
   async load(): Promise<void> {
+    if (this.request.status === "success" && this.items.length > 0) {
+      return;
+    }
     if (this.inFlight) return this.inFlight;
 
     this.inFlight = (async () => {
