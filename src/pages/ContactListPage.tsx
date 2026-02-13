@@ -1,15 +1,11 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Alert, Col, Row } from "react-bootstrap";
 import { observer } from "mobx-react-lite";
 
 import { useRootStore } from "src/app/providers/RootStoreProvider";
 
-import {
-  ContactCard,
-  useGetContactsQuery,
-  type Contact,
-} from "src/entities/contact";
-import { useGetGroupsQuery, type Group } from "src/entities/group";
+import { ContactCard } from "src/entities/contact";
+import { type Group } from "src/entities/group";
 
 import {
   FilterForm,
@@ -18,57 +14,43 @@ import {
 import { filterContacts } from "src/features/contacts-filter/lib/filterContacts";
 
 import { FavoriteToggleButton } from "src/features/favorites";
-import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
 
 export const ContactListPage = observer(function ContactListPage() {
-  const { contactsFilter } = useRootStore();
+  const { contacts, groups, contactsFilter } = useRootStore();
 
-  const {
-    data: contacts = [],
-    isLoading: contactsLoading,
-    error: contactsError,
-    refetch: refetchContacts,
-  } = useGetContactsQuery();
+  useEffect(() => {
+    void contacts.load();
+    void groups.load();
+  }, [contacts, groups]);
 
-  const {
-    data: groups = [],
-    isLoading: groupsLoading,
-    error: groupsError,
-    refetch: refetchGroups,
-  } = useGetGroupsQuery();
+  const isLoading = contacts.isLoading || groups.isLoading;
 
-  const isLoading = contactsLoading || groupsLoading;
+  const error = contacts.error ?? groups.error;
 
-  const contactsErrorMessage = getApiErrorMessage(contactsError);
-  const groupsErrorMessage = getApiErrorMessage(groupsError);
-  const error = contactsErrorMessage ?? groupsErrorMessage;
-
-  const filteredContacts: Contact[] = filterContacts(contacts, {
+  const filteredContacts = filterContacts(contacts.items, {
     name: contactsFilter.name,
     groupId: contactsFilter.groupId,
   });
 
   const onSubmit = (fv: Partial<FilterFormValues>) => {
-    // Formik отдаёт текущие значения на каждом change (через submitForm()),
-    // поэтому тут просто приводим undefined → "".
     contactsFilter.setName(fv.name ?? "");
     contactsFilter.setGroupId(fv.groupId ?? "");
   };
 
   const handleRetry = () => {
-    if (contactsErrorMessage) {
-      refetchContacts();
+    if (contacts.error) {
+      void contacts.reload();
       return;
     }
 
-    refetchGroups();
+    void groups.reload();
   };
 
   return (
     <Row xxl={1}>
       <Col className="mb-3">
         <FilterForm
-          groupContactsList={groups as Group[]}
+          groupContactsList={groups.items as Group[]}
           initialValues={{
             name: contactsFilter.name,
             groupId: contactsFilter.groupId,
