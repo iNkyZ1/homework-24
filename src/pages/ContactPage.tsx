@@ -1,39 +1,35 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Alert } from "react-bootstrap";
 import { useParams } from "react-router-dom";
+import { observer } from "mobx-react-lite";
 
-import { useAppSelector } from "src/app/store/hooks";
+import { useRootStore } from "src/app/providers/RootStoreProvider";
 
 import { FavoriteToggleButton } from "src/features/favorites";
+import { ContactCard } from "src/entities/contact";
 
-import {
-  ContactCard,
-  selectContactById,
-  useGetContactsQuery,
-} from "src/entities/contact";
-import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
-
-export function ContactPage() {
+export const ContactPage = observer(function ContactPage() {
   const { contactId } = useParams<{ contactId: string }>();
 
-  const { isLoading, error, refetch } = useGetContactsQuery();
-  const errorMessage = getApiErrorMessage(error);
+  const { contacts } = useRootStore();
 
-  const contact = useAppSelector((state) =>
-    contactId ? selectContactById(state, contactId) : undefined,
-  );
+  useEffect(() => {
+    void contacts.load();
+  }, [contacts]);
 
-  if (isLoading) {
+  const contact = contactId ? contacts.byId[contactId] : undefined;
+
+  if (contacts.isLoading) {
     return <Alert variant="info">Загрузка контакта...</Alert>;
   }
 
-  if (errorMessage) {
+  if (contacts.error) {
     return (
       <div>
         <Alert variant="danger">
-          Ошибка загрузки контактов: {errorMessage}
+          Ошибка загрузки контактов: {contacts.error}
         </Alert>
-        <button type="button" onClick={() => refetch()}>
+        <button type="button" onClick={() => void contacts.reload()}>
           Повторить
         </button>
       </div>
@@ -51,4 +47,4 @@ export function ContactPage() {
       actionSlot={<FavoriteToggleButton contactId={contact.id} />}
     />
   );
-}
+});
