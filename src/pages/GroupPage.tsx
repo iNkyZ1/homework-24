@@ -1,11 +1,13 @@
 import React, { useEffect } from "react";
-import { Alert, Col, Row } from "react-bootstrap";
-import { observer } from "mobx-react-lite";
 import { useParams } from "react-router-dom";
+import { Col, Row, Alert } from "react-bootstrap";
+import { observer } from "mobx-react-lite";
 
 import { useRootStore } from "src/app/providers/RootStoreProvider";
-import { ContactCard } from "src/entities/contact";
+
 import { FavoriteToggleButton } from "src/features/favorites";
+import { GroupContactsCard } from "src/entities/group";
+import { ContactCard } from "src/entities/contact";
 
 export const GroupPage = observer(function GroupPage() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -17,27 +19,31 @@ export const GroupPage = observer(function GroupPage() {
     void contacts.load();
   }, [groups, contacts]);
 
-  const isLoading = groups.isLoading || contacts.isLoading;
-  const error = groups.error ?? contacts.error;
+  const isInitial =
+    groups.request.status === "idle" || contacts.request.status === "idle";
 
-  if (isLoading) {
-    return <Alert variant="info">Загрузка данных...</Alert>;
+  if (isInitial || groups.isLoading || contacts.isLoading) {
+    return <Alert variant="info">Загрузка данных группы...</Alert>;
   }
 
-  if (error) {
+  if (groups.error) {
     return (
       <div>
-        <Alert variant="danger">Ошибка: {error}</Alert>
-        <button
-          type="button"
-          onClick={() => {
-            if (groups.error) {
-              void groups.reload();
-              return;
-            }
-            void contacts.reload();
-          }}
-        >
+        <Alert variant="danger">Ошибка загрузки групп: {groups.error}</Alert>
+        <button type="button" onClick={() => void groups.reload()}>
+          Повторить
+        </button>
+      </div>
+    );
+  }
+
+  if (contacts.error) {
+    return (
+      <div>
+        <Alert variant="danger">
+          Ошибка загрузки контактов: {contacts.error}
+        </Alert>
+        <button type="button" onClick={() => void contacts.reload()}>
           Повторить
         </button>
       </div>
@@ -50,27 +56,38 @@ export const GroupPage = observer(function GroupPage() {
     return <Alert variant="warning">Группа не найдена</Alert>;
   }
 
-  const groupContacts = contacts.items.filter((c) => c.groupId === group.id);
+  const contactIds = (group as unknown as { contactIds?: string[] }).contactIds;
+
+  const groupContacts = Array.isArray(contactIds)
+    ? (() => {
+        const allowedIds = new Set(contactIds);
+        return contacts.items.filter((c) => allowedIds.has(c.id));
+      })()
+    : contacts.items.filter((c) => c.groupId === group.id);
 
   return (
-    <div>
-      <h2 className="mb-3">{group.name}</h2>
+    <Row xxl={1} className="g-4">
+      <Col>
+        <GroupContactsCard groupContacts={group} />
+      </Col>
 
-      {groupContacts.length === 0 ? (
-        <Alert variant="secondary">Контактов в группе нет</Alert>
-      ) : (
-        <Row xxl={4} className="g-4">
-          {groupContacts.map((contact) => (
-            <Col key={contact.id}>
-              <ContactCard
-                contact={contact}
-                withLink
-                actionSlot={<FavoriteToggleButton contactId={contact.id} />}
-              />
-            </Col>
-          ))}
-        </Row>
-      )}
-    </div>
+      <Col>
+        {groupContacts.length === 0 ? (
+          <Alert variant="secondary">В группе нет контактов</Alert>
+        ) : (
+          <Row xxl={4} className="g-4">
+            {groupContacts.map((contact) => (
+              <Col key={contact.id}>
+                <ContactCard
+                  contact={contact}
+                  withLink
+                  actionSlot={<FavoriteToggleButton contactId={contact.id} />}
+                />
+              </Col>
+            ))}
+          </Row>
+        )}
+      </Col>
+    </Row>
   );
 });
