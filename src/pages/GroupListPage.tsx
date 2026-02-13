@@ -1,30 +1,27 @@
-import React, { memo } from "react";
+import React, { useEffect } from "react";
 import { Col, Row, Alert } from "react-bootstrap";
+import { observer } from "mobx-react-lite";
 
-import { useAppSelector } from "src/app/store/hooks";
+import { useRootStore } from "src/app/providers/RootStoreProvider";
 
-import {
-  GroupContactsCard,
-  selectAllGroups,
-  useGetGroupsQuery,
-} from "src/entities/group";
-import { getApiErrorMessage } from "src/shared/api/getApiErrorMessage";
+import { GroupContactsCard } from "src/entities/group";
 
-export const GroupListPage = memo(() => {
-  const { isLoading, error, refetch } = useGetGroupsQuery();
-  const errorMessage = getApiErrorMessage(error);
+export const GroupListPage = observer(function GroupListPage() {
+  const { groups } = useRootStore();
 
-  const groups = useAppSelector(selectAllGroups);
+  useEffect(() => {
+    void groups.load();
+  }, [groups]);
 
-  if (isLoading) {
+  if (groups.isLoading) {
     return <Alert variant="info">Загрузка групп...</Alert>;
   }
 
-  if (errorMessage) {
+  if (groups.error) {
     return (
       <div>
-        <Alert variant="danger">Ошибка загрузки групп: {errorMessage}</Alert>
-        <button type="button" onClick={() => refetch()}>
+        <Alert variant="danger">Ошибка загрузки групп: {groups.error}</Alert>
+        <button type="button" onClick={() => void groups.reload()}>
           Повторить
         </button>
       </div>
@@ -33,7 +30,7 @@ export const GroupListPage = memo(() => {
 
   return (
     <Row xxl={4} className="g-4">
-      {groups.map((group) => (
+      {groups.items.map((group) => (
         <Col key={group.id}>
           <GroupContactsCard groupContacts={group} />
         </Col>
