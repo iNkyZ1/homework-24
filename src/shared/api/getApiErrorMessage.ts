@@ -1,23 +1,17 @@
-import type { SerializedError } from "@reduxjs/toolkit";
-import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { HttpError } from "src/shared/api/httpClient";
 
-type RtkQueryError = FetchBaseQueryError | SerializedError | undefined;
-
-export function getApiErrorMessage(error: RtkQueryError): string | null {
-  if (!error) return null;
-
-  if ("status" in error) {
-    const data = error.data as unknown;
-
-    if (typeof data === "string") return data;
-
-    if (data && typeof data === "object" && "message" in data) {
-      const msg = (data as { message?: unknown }).message;
-      if (typeof msg === "string") return msg;
-    }
-
-    return `HTTP ${error.status}`;
+export function getApiErrorMessage(error: unknown): string {
+  if (error instanceof HttpError) {
+    return error.message;
   }
 
-  return error.message ?? "Unknown error";
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (typeof error === "string") {
+    return error;
+  }
+
+  return "Unknown error";
 }

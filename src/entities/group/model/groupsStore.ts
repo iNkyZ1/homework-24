@@ -50,7 +50,7 @@ export class GroupsStore {
           setSuccess(this.request);
         });
       } catch (e) {
-        const message = getApiErrorMessage(e as any) ?? "Unknown error";
+        const message = getApiErrorMessage(e);
 
         runInAction(() => {
           setError(this.request, message);
